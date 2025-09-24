@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ResumeUpload from '../../components/ResumeUpload';
 import { userService } from '../../services/userService';
+import { resumeService } from '../../services/resumeService';
 import '../../styles/pages.css';
 
 const SeekerProfile = () => {
@@ -68,6 +69,10 @@ const SeekerProfile = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
+      // upload resume file if present and is a File object
+      if (profile.resume && profile.resume instanceof File) {
+        await resumeService.upload(profile.resume);
+      }
       await userService.updateProfile(profile);
       alert('Profile updated successfully!');
     } catch (error) {

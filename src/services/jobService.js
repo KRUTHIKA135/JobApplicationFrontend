@@ -143,263 +143,104 @@ const mockJobs = [
 export const jobService = {
   // Get all jobs
   async getAllJobs() {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.get('/jobs');
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 800));
-      return mockJobs;
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.get('/jobs');
+    return data;
   },
 
   // Get featured jobs for homepage
   async getFeaturedJobs() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 600));
-      return mockJobs.slice(0, 3);
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.get('/jobs');
+    return Array.isArray(data) ? data.slice(0, 3) : [];
   },
 
   // Get jobs by employer
   async getEmployerJobs() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      return mockJobs.filter(job => job.employerId === 2);
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.get('/jobs');
+    return data;
   },
 
   // Get recent jobs for admin
   async getRecentJobs() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 400));
-      return mockJobs.slice(0, 5);
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.get('/jobs');
+    return Array.isArray(data) ? data.slice(0, 5) : [];
   },
 
   // Get all jobs for admin
   async getAllJobsForAdmin() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 600));
-      return mockJobs.map(job => ({
-        ...job,
-        approved: true,
-        status: job.status === 'active' ? 'active' : 'pending'
-      }));
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.get('/jobs');
+    return data;
   },
 
   // Create new job
   async createJob(jobData) {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.post('/jobs', jobData);
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      const newJob = {
-        id: mockJobs.length + 1,
-        ...jobData,
-        postedDate: new Date().toISOString().split('T')[0],
-        status: 'pending',
-        applicationCount: 0,
-        employerId: 2,
-        employerName: 'Jane Smith',
-        employerEmail: 'jane.smith@techcorp.com'
-      };
-      
-      mockJobs.push(newJob);
-      return newJob;
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.post('/jobs', jobData);
+    return data;
   },
 
   // Update job
   async updateJob(jobId, jobData) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const index = mockJobs.findIndex(job => job.id === jobId);
-      if (index !== -1) {
-        mockJobs[index] = { ...mockJobs[index], ...jobData };
-        return mockJobs[index];
-      }
-      throw new Error('Job not found');
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.put(`/jobs/${jobId}`, jobData);
+    return data;
   },
 
   // Update job status
   async updateJobStatus(jobId, status) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const job = mockJobs.find(job => job.id === jobId);
-      if (job) {
-        job.status = status;
-      }
-      return job;
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.put(`/jobs/${jobId}`, { status });
+    return data;
   },
 
   // Approve job
   async approveJob(jobId) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const job = mockJobs.find(job => job.id === jobId);
-      if (job) {
-        job.status = 'active';
-        job.approved = true;
-      }
-      return job;
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.put(`/jobs/${jobId}`, { status: 'active' });
+    return data;
   },
-
+  
   // Reject job
   async rejectJob(jobId) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const job = mockJobs.find(job => job.id === jobId);
-      if (job) {
-        job.status = 'rejected';
-      }
-      return job;
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.put(`/jobs/${jobId}`, { status: 'rejected' });
+    return data;
   },
 
   // Delete job
   async deleteJob(jobId) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const index = mockJobs.findIndex(job => job.id === jobId);
-      if (index !== -1) {
-        mockJobs.splice(index, 1);
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
+    await api.delete(`/jobs/${jobId}`);
+    return true;
   },
 
   // Bulk update jobs
-  async bulkUpdateJobs(jobIds, action) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      jobIds.forEach(jobId => {
-        const job = mockJobs.find(j => j.id === jobId);
-        if (job) {
-          switch (action) {
-            case 'approve':
-              job.status = 'active';
-              job.approved = true;
-              break;
-            case 'reject':
-              job.status = 'rejected';
-              break;
-            case 'activate':
-              job.status = 'active';
-              break;
-            case 'pause':
-              job.status = 'paused';
-              break;
-            case 'delete':
-              const index = mockJobs.findIndex(j => j.id === jobId);
-              if (index !== -1) {
-                mockJobs.splice(index, 1);
-              }
-              break;
-          }
-        }
-      });
-      return true;
-    } catch (error) {
-      throw error;
-    }
+  async bulkUpdateJobs() {
+    throw new Error('bulkUpdateJobs not implemented against backend');
   },
 
   // Get dashboard stats
   async getDashboardStats() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 400));
-      
-      const employerJobs = mockJobs.filter(job => job.employerId === 2);
-      return {
-        totalJobs: employerJobs.length,
-        activeJobs: employerJobs.filter(job => job.status === 'active').length,
-        totalApplications: employerJobs.reduce((sum, job) => sum + job.applicationCount, 0),
-        newApplications: 5
-      };
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.get('/jobs');
+    const all = Array.isArray(data) ? data : [];
+    return {
+      totalJobs: all.length,
+      activeJobs: all.filter(j => j.status === 'active').length,
+      totalApplications: 0,
+      newApplications: 0,
+    };
   },
 
   // Get job statistics
-  async getJobStats(period = '30days') {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      return {
-        totalJobs: mockJobs.length,
-        newJobs: 3,
-        activeJobs: mockJobs.filter(job => job.status === 'active').length,
-        pausedJobs: mockJobs.filter(job => job.status === 'paused').length,
-        closedJobs: mockJobs.filter(job => job.status === 'closed').length,
-        avgApplicationsPerJob: Math.round(mockJobs.reduce((sum, job) => sum + job.applicationCount, 0) / mockJobs.length),
-        popularJobType: 'full-time',
-        avgTimeToFill: 21,
-        mostActiveDay: 'Monday',
-        topIndustries: [
-          { name: 'Technology', count: 8 },
-          { name: 'Design', count: 3 },
-          { name: 'DevOps', count: 2 }
-        ],
-        topCompanies: [
-          { name: 'TechCorp Inc.', jobCount: 2 },
-          { name: 'StartupXYZ', jobCount: 1 },
-          { name: 'DataFlow Systems', jobCount: 1 }
-        ]
-      };
-    } catch (error) {
-      throw error;
-    }
+  async getJobStats() {
+    const { data } = await api.get('/jobs');
+    const all = Array.isArray(data) ? data : [];
+    return {
+      totalJobs: all.length,
+      newJobs: 0,
+      activeJobs: all.filter(j => j.status === 'active').length,
+      pausedJobs: all.filter(j => j.status === 'paused').length,
+      closedJobs: all.filter(j => j.status === 'closed').length,
+      avgApplicationsPerJob: 0,
+      popularJobType: null,
+      avgTimeToFill: 0,
+      mostActiveDay: null,
+      topIndustries: [],
+      topCompanies: [],
+    };
   }
 };
 

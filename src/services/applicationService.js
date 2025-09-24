@@ -127,147 +127,72 @@ const mockApplications = [
 // Application Service Functions
 export const applicationService = {
   // Get user applications
-  async getUserApplications() {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.get('/applications/user');
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 600));
-      return mockApplications.filter(app => app.candidateId === 1);
-    } catch (error) {
-      throw error;
-    }
+  async getUserApplications(seekerId) {
+    const id = seekerId ?? (JSON.parse(localStorage.getItem('user') || '{}').id);
+    if (!id) throw new Error('No user is logged in');
+    const { data } = await api.get(`/applications/seeker/${id}`);
+    return data;
   },
 
   // Get employer applications
-  async getEmployerApplications() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      return mockApplications;
-    } catch (error) {
-      throw error;
-    }
+  async getEmployerApplications(employerId) {
+    const id = employerId ?? (JSON.parse(localStorage.getItem('user') || '{}').id);
+    if (!id) throw new Error('No user is logged in');
+    const { data } = await api.get(`/applications/employer/${id}`);
+    return data;
   },
 
   // Get recent applications for admin
-  async getRecentApplications() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 400));
-      return mockApplications.slice(0, 5);
-    } catch (error) {
-      throw error;
-    }
+  async getRecentApplications(seekerId) {
+    const list = await this.getUserApplications(seekerId);
+    return Array.isArray(list) ? list.slice(0, 5) : [];
   },
 
   // Get employer jobs for applications
   async getEmployerJobs() {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 300));
-      return [
-        { id: 1, title: 'Senior Software Engineer' },
-        { id: 2, title: 'Frontend Developer' },
-        { id: 3, title: 'Backend Developer' }
-      ];
-    } catch (error) {
-      throw error;
-    }
+    return [];
   },
 
   // Apply for job
   async applyForJob(jobId, applicationData) {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.post('/applications', { jobId, ...applicationData });
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      const newApplication = {
-        id: mockApplications.length + 1,
-        jobId,
-        ...applicationData,
-        status: 'applied',
-        appliedDate: new Date().toISOString().split('T')[0],
-        candidateId: 1,
-        candidateName: 'John Doe',
-        candidateEmail: 'john.doe@email.com',
-        candidatePhone: '+1-555-0123'
-      };
-      
-      mockApplications.push(newApplication);
-      return newApplication;
-    } catch (error) {
-      throw error;
-    }
+    const seekerId = (JSON.parse(localStorage.getItem('user') || '{}').id);
+    if (!seekerId) throw new Error('No user is logged in');
+    const payload = { ...applicationData, jobId, seekerId };
+    const { data } = await api.post('/applications', payload);
+    return data;
   },
 
   // Update application status
   async updateApplicationStatus(applicationId, status) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const application = mockApplications.find(app => app.id === applicationId);
-      if (application) {
-        application.status = status;
-      }
-      return application;
-    } catch (error) {
-      throw error;
-    }
+    const { data } = await api.put(`/applications/${applicationId}/status`, null, { params: { status } });
+    return data;
   },
 
   // Withdraw application
-  async withdrawApplication(applicationId) {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const index = mockApplications.findIndex(app => app.id === applicationId);
-      if (index !== -1) {
-        mockApplications.splice(index, 1);
-      }
-      return true;
-    } catch (error) {
-      throw error;
-    }
+  async withdrawApplication() {
+    throw new Error('withdrawApplication not implemented against backend');
   },
 
   // Get application statistics
-  async getApplicationStats(period = '30days') {
-    try {
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const totalApplications = mockApplications.length;
-      const applied = mockApplications.filter(app => app.status === 'applied').length;
-      const underReview = mockApplications.filter(app => app.status === 'under_review').length;
-      const interview = mockApplications.filter(app => app.status === 'interview').length;
-      const accepted = mockApplications.filter(app => app.status === 'accepted').length;
-      const rejected = mockApplications.filter(app => app.status === 'rejected').length;
-      
-      return {
-        totalApplications,
-        newApplications: 3,
-        applied,
-        underReview,
-        interview,
-        accepted,
-        rejected,
-        conversionRate: accepted / totalApplications,
-        interviewRate: interview / totalApplications,
-        hireRate: accepted / totalApplications,
-        avgApplicationsPerJob: Math.round(totalApplications / 5) // Assuming 5 jobs
-      };
-    } catch (error) {
-      throw error;
-    }
+  async getApplicationStats(seekerId) {
+    const list = await this.getUserApplications(seekerId);
+    const totalApplications = Array.isArray(list) ? list.length : 0;
+    const count = s => (Array.isArray(list) ? list.filter(a => a.status === s).length : 0);
+    const accepted = count('accepted');
+    const interview = count('interview');
+    return {
+      totalApplications,
+      newApplications: 0,
+      applied: count('applied'),
+      underReview: count('under_review'),
+      interview,
+      accepted,
+      rejected: count('rejected'),
+      conversionRate: totalApplications ? accepted / totalApplications : 0,
+      interviewRate: totalApplications ? interview / totalApplications : 0,
+      hireRate: totalApplications ? accepted / totalApplications : 0,
+      avgApplicationsPerJob: 0
+    };
   }
 };
 

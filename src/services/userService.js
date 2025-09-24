@@ -57,54 +57,24 @@ const mockProfile = {
 export const userService = {
   // Authentication
   async login(credentials) {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.post('/auth/login', credentials);
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const user = mockUsers.find(u => 
-        u.email === credentials.email && 
-        u.role === credentials.role
-      );
-      
-      if (user) {
-        const token = 'mock-jwt-token-' + user.id;
-        localStorage.setItem('authToken', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        return { user, token };
-      } else {
-        throw new Error('Invalid credentials');
-      }
-    } catch (error) {
-      throw error;
+    const payload = { email: credentials.email, password: credentials.password };
+    const { data } = await api.post('/users/login', payload);
+    if (data?.token && data?.user) {
+      localStorage.setItem('authToken', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
     }
+    return data;
   },
 
   async register(userData) {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.post('/auth/register', userData);
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      const newUser = {
-        id: mockUsers.length + 1,
-        ...userData,
-        status: 'active',
-        joinedDate: new Date().toISOString().split('T')[0],
-        lastActive: new Date().toISOString().split('T')[0]
-      };
-      
-      mockUsers.push(newUser);
-      return newUser;
-    } catch (error) {
-      throw error;
-    }
+    const payload = {
+      name: userData.name,
+      email: userData.email,
+      password: userData.password,
+      role: (userData.role || 'SEEKER').toString().toUpperCase(),
+    };
+    const { data } = await api.post('/users/register', payload);
+    return data;
   },
 
   async logout() {
@@ -120,34 +90,25 @@ export const userService = {
   },
 
   // Profile Management
-  async getProfile() {
-    try {
-      // In real implementation, this would call the backend API
-      // const response = await api.get('/user/profile');
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      return mockProfile;
-    } catch (error) {
-      throw error;
-    }
+  async getProfile(userId) {
+    const id = userId ?? (JSON.parse(localStorage.getItem('user') || '{}').id);
+    if (!id) throw new Error('No user is logged in');
+    const { data } = await api.get(`/users/${id}`);
+    return data;
   },
 
   async updateProfile(profileData) {
+    const id = JSON.parse(localStorage.getItem('user') || '{}').id;
+    if (!id) throw new Error('No user is logged in');
+    const { data } = await api.put(`/users/${id}`, profileData);
     try {
-      // In real implementation, this would call the backend API
-      // const response = await api.put('/user/profile', profileData);
-      // return response.data;
-      
-      // Mock implementation
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      Object.assign(mockProfile, profileData);
-      return mockProfile;
-    } catch (error) {
-      throw error;
-    }
+      const raw = localStorage.getItem('user');
+      if (raw) {
+        const u = JSON.parse(raw);
+        localStorage.setItem('user', JSON.stringify({ ...u, ...data }));
+      }
+    } catch (_) {}
+    return data;
   },
 
   // Admin Functions
